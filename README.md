@@ -1,10 +1,10 @@
 # dev_mmaTrainer_agent
 
-MMA トレーナー向けの判断支援スキル群を Claude Code 上で動かすためのリポジトリ。
+選手本人が今日の指示を迷いなく実行し、事実を残すための独自アプリを作るリポジトリ。アプリはまだない。現時点でリポジトリにあるものは、前提を定めた文書である。
 
 - 要求: `REQUIREMENTS.md`
-- 設計上の確定事項: `docs/DECISIONS.md`
-- スキル雛形: `.claude/skills/_template/SKILL.md`
-- 実装済みスキル: `.claude/skills/`（`_template` 以外）
+- 決定を変更した記録: `docs/DECISIONS.md`
 
-使い方: このリポジトリを Claude Code で開くと `.claude/skills/` 配下のスキルが自動で読み込まれる。`/skill-name` で明示的に呼ぶか、依頼内容に応じて Claude が自動で選ぶ。
+## 個人データ
+
+このリポジトリは public である。個人データは `profile.md` と `coaching/` にだけ置く。`.gitignore` がこの 2 つを Git の管理から外すので、clone した直後のリポジトリにこの 2 つは存在しない。
