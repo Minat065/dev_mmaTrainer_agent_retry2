@@ -1,3 +1,4 @@
 .DS_Store
 *.log
-/outputs/**/*.tmp
+profile.md
+coaching/
