@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>今日の指示</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #e9edf2;
+  --surface: #ffffff;
+  --ink: #111b2b;
+  --muted: #4d5a6d;
+  --line: #c3ccd8;
+  --control: #6b7a90;
+  --accent: #1547b8;
+  --on-accent: #ffffff;
+  --skip: #8a4b00;
+  --alert: #a81e1e;
+  --alert-bg: #fdeceb;
+  --receipt: #111b2b;
+  --on-receipt: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c121b;
+    --surface: #182130;
+    --ink: #eef2f8;
+    --muted: #a9b5c6;
+    --line: #35425a;
+    --control: #8493aa;
+    --accent: #8db2ff;
+    --on-accent: #071534;
+    --skip: #f2b56a;
+    --alert: #ffaaa3;
+    --alert-bg: #3a1a1c;
+    --receipt: #e4eaf4;
+    --on-receipt: #111b2b;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+
+#app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding:
+    calc(4px + env(safe-area-inset-top))
+    calc(12px + env(safe-area-inset-right))
+    calc(120px + env(safe-area-inset-bottom))
+    calc(12px + env(safe-area-inset-left));
+}
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
+.top h1 { font-size: 19px; line-height: 1.25; }
+.top p { font-size: 13px; line-height: 1.3; color: var(--muted); }
+.link {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 8px;
+  color: var(--accent); font-weight: 600; text-underline-offset: 4px;
+}
+
+.meter { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.meter div { display: flex; gap: 3px; }
+.meter p { font-size: 13px; font-weight: 600; }
+.meter i { flex: 1; height: 8px; border-radius: 2px; background: var(--line); }
+.meter i.done { background: var(--accent); }
+.meter i.skipped { background: transparent; border: 2px solid var(--skip); }
+
+.card { background: var(--surface); border-radius: 14px; padding: 14px 16px 16px; }
+.where { font-size: 14px; color: var(--muted); font-weight: 600; }
+.card h2 { font-size: 24px; line-height: 1.3; }
+.amount { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; }
+.amount span { font-size: 16px; font-weight: 600; }
+.amount b { font-size: 38px; line-height: 1.15; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.how { margin-top: 6px; }
+.recorded { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.recorded p + p { color: var(--muted); font-size: 14px; }
+
+.btn {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px;
+  padding: 6px 10px; border: 1.5px solid var(--control); border-radius: 10px;
+  background: transparent; color: var(--ink); font: inherit; font-weight: 600; line-height: 1.3;
+  text-decoration: none; cursor: pointer;
+}
+.btn:active { transform: translateY(1px); }
+.btn.main { min-height: 64px; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-size: 20px; }
+.actions { display: grid; gap: 10px; margin-top: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pair .btn { padding: 6px; font-size: 15px; }
+
+.field { margin-top: 12px; }
+.field label { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.field small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.field .row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.field input {
+  flex: 1; min-width: 0; width: 100%; min-height: 48px; padding: 6px 12px;
+  border: 1.5px solid var(--control); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 18px;
+}
+.field input[inputmode] { font-size: 22px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.field input[aria-invalid="true"] { border-color: var(--alert); }
+.field .step { flex: 0 0 56px; font-size: 24px; }
+.field .unit { flex: 0 0 auto; font-weight: 600; }
+.error { color: var(--alert); font-size: 14px; font-weight: 600; }
+
+.day { margin-top: 22px; }
+.day h2 { font-size: 17px; }
+.day h3 { margin: 14px 0 4px; font-size: 14px; color: var(--muted); }
+.list { background: var(--surface); border-radius: 14px; overflow: hidden; }
+.list li + li { border-top: 1px solid var(--line); }
+.item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px;
+  border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.item:focus-visible { outline-offset: -3px; }
+.item[aria-current] { box-shadow: inset 4px 0 0 var(--accent); }
+.item strong, .item small { display: block; line-height: 1.4; }
+.item small { font-size: 14px; color: var(--muted); }
+.mark {
+  flex: 0 0 26px; height: 26px; border: 2px solid var(--control); border-radius: 50%;
+  display: grid; place-items: center; font-size: 15px; font-weight: 800; line-height: 1;
+}
+.mark.done { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.mark.skipped { border-color: var(--skip); color: var(--skip); }
+
+.notice { margin-bottom: 10px; padding: 12px 14px; border: 1.5px solid var(--alert); border-radius: 10px; background: var(--alert-bg); }
+.notice strong { color: var(--alert); }
+
+#receipt:not(:empty) {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1;
+  display: flex; align-items: center; gap: 12px; min-height: 64px;
+  padding: 8px calc(16px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  background: var(--receipt); color: var(--on-receipt);
+}
+#receipt p { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; }
+#receipt strong { display: block; }
+#receipt .btn { flex: 0 0 auto; width: auto; border-color: currentColor; color: inherit; font-size: 15px; }
+#receipt :focus-visible { outline-color: currentColor; }
+
+.facts li { padding: 12px 14px; }
+.facts dl { display: grid; grid-template-columns: 4em 1fr; gap: 0 8px; font-size: 15px; }
+.facts dt { color: var(--muted); }
+pre {
+  margin: 6px 0 10px; padding: 12px; border-radius: 10px; background: var(--surface);
+  font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; user-select: text; -webkit-user-select: text;
+}
+.lead { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="receipt" role="status"></div>
+<noscript>
+  <p>この開き方ではアプリが動かない。ファイルを渡した人に伝える。</p>
+</noscript>
+
+<script id="core">
+const Core = (() => {
+  'use strict';
+
+  const SCHEMA = 1;
+  const KEY_PREFIX = 'mmaTrainer.day.';
+  const PROBE_KEY = 'mmaTrainer.probe';
+  const STAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
+
+  const keyOf = (date) => KEY_PREFIX + date;
+
+  const amountText = (fields, value) =>
+    fields.map((field) => `${value[field.name]}${field.unit}`).join(' × ');
+
+  const prescribed = (fields) => ({
+    fields: () => fields,
+    targetText: (target) => amountText(fields, target),
+    actualText: (target, actual) => amountText(fields, actual),
+    defaultActual: (target) => ({ ...target }),
+    detailLabel: '違う内容でやった',
+  });
+
+  const measureFields = (target) => [
+    { name: 'value', label: '計測した値', unit: target.unit, min: 0, step: null, integer: false },
+  ];
+
+  const KINDS = {
+    check: {
+      fields: () => [],
+      targetText: () => '',
+      actualText: () => '',
+      defaultActual: () => ({ kind: 'check' }),
+      detailLabel: 'メモを付けて記録',
+    },
+    sets: prescribed([
+      { name: 'loadKg', label: '重さ', unit: 'kg', min: 0, step: 2.5, integer: false },
+      { name: 'reps', label: '回数', unit: '回', min: 1, step: 1, integer: true },
+      { name: 'sets', label: 'セット数', unit: 'セット', min: 1, step: 1, integer: true },
+    ]),
+    rounds: prescribed([
+      { name: 'minutes', label: '1ラウンドの時間', unit: '分', min: 0.5, step: 0.5, integer: false },
+      { name: 'rounds', label: 'ラウンド数', unit: 'ラウンド', min: 1, step: 1, integer: true },
+    ]),
+    measure: {
+      fields: measureFields,
+      targetText: (target) => `${target.unit}を計測`,
+      actualText: (target, actual) => amountText(measureFields(target), actual),
+      defaultActual: () => null,
+      detailLabel: 'メモを付けて記録',
+    },
+  };
+
+  const samplePlan = {
+    id: 'sample-day-1',
+    title: '見本の1日（架空の計画）',
+    blocks: [
+      {
+        id: 'morning',
+        label: '朝',
+        items: [
+          {
+            id: 'morning-weight',
+            title: '起床後の体重',
+            instruction: 'トイレのあと、飲食の前に体重計に乗る。',
+            target: { kind: 'measure', unit: 'kg' },
+          },
+          {
+            id: 'mobility',
+            title: '股関節と肩を動かす',
+            instruction: '四つんばいで股関節を左右10回ずつ回す。続けて立ち、肩を前後10回ずつ回す。',
+            target: { kind: 'check' },
+          },
+        ],
+      },
+      {
+        id: 'training',
+        label: '練習',
+        items: [
+          {
+            id: 'rope',
+            title: '縄跳び',
+            instruction: '会話ができる速さで跳ぶ。ラウンドの間は1分休む。',
+            target: { kind: 'rounds', rounds: 2, minutes: 3 },
+          },
+          {
+            id: 'shadow',
+            title: 'シャドー',
+            instruction: 'ジャブからタックルに入り、離れて構え直すまでを繰り返す。ラウンドの間は1分休む。',
+            target: { kind: 'rounds', rounds: 3, minutes: 5 },
+          },
+          {
+            id: 'squat',
+            title: 'バックスクワット',
+            instruction: '太ももが床と平行になるまで下ろす。セットの間は3分休む。',
+            target: { kind: 'sets', sets: 3, reps: 5, loadKg: 80 },
+          },
+          {
+            id: 'row',
+            title: 'ベントオーバーロウ',
+            instruction: '背中を丸めず、バーをへその高さまで引く。セットの間は2分休む。',
+            target: { kind: 'sets', sets: 3, reps: 8, loadKg: 50 },
+          },
+        ],
+      },
+      {
+        id: 'night',
+        label: '夜',
+        items: [
+          {
+            id: 'night-weight',
+            title: '入浴後の体重',
+            instruction: '体を拭いてから、朝と同じ体重計に乗る。',
+            target: { kind: 'measure', unit: 'kg' },
+          },
+          {
+            id: 'stretch',
+            title: '寝る前のストレッチ',
+            instruction: 'もも裏、股関節、胸を左右30秒ずつ伸ばす。',
+            target: { kind: 'check' },
+          },
+        ],
+      },
+    ],
+  };
+
+  const pad = (number) => String(number).padStart(2, '0');
+
+  const localDate = (now) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+  function localTimestamp(now) {
+    const offset = -now.getTimezoneOffset();
+    const distance = Math.abs(offset);
+    const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(pad).join(':');
+    const zone = `${offset < 0 ? '-' : '+'}${pad(Math.floor(distance / 60))}:${pad(distance % 60)}`;
+    return `${localDate(now)}T${time}${zone}`;
+  }
+
+  const kindOf = (item) => KINDS[item.target.kind];
+  const itemsOf = (plan) => plan.blocks.flatMap((block) => block.items);
+  const fieldsOf = (item) => kindOf(item).fields(item.target);
+  const defaultActual = (item) => kindOf(item).defaultActual(item.target);
+  const targetText = (item) => kindOf(item).targetText(item.target);
+  const actualText = (item, actual) => kindOf(item).actualText(item.target, actual);
+  const detailLabel = (item) => kindOf(item).detailLabel;
+
+  function readNumber(field, text) {
+    const normalized = text.normalize('NFKC').trim();
+    if (normalized === '') return { error: '値を入れる' };
+    if (!/^\d{1,4}(\.\d{1,2})?$/.test(normalized)) {
+      return { error: '数字で入れる（4桁まで、小数は2桁まで）' };
+    }
+    const number = Number(normalized);
+    if (field.integer && !Number.isInteger(number)) return { error: '整数で入れる' };
+    if (number < field.min) return { error: `${field.min}以上で入れる` };
+    return { number };
+  }
+
+  function stepValue(field, text, direction) {
+    const { number } = readNumber(field, text);
+    if (number === undefined) return text;
+    const next = Math.round((number + field.step * direction) * 100) / 100;
+    return String(Math.max(field.min, next));
+  }
+
+  const asInstructed = (item, now) => ({
+    status: 'done',
+    actual: defaultActual(item),
+    note: '',
+    at: localTimestamp(now),
+  });
+
+  function performed(item, texts, note, now) {
+    const actual = { kind: item.target.kind };
+    const errors = {};
+    for (const field of fieldsOf(item)) {
+      const { number, error } = readNumber(field, texts[field.name]);
+      if (error) errors[field.name] = error;
+      else actual[field.name] = number;
+    }
+    if (Object.keys(errors).length > 0) return { errors };
+    return { entry: { status: 'done', actual, note: note.trim(), at: localTimestamp(now) } };
+  }
+
+  function skipped(reason, now) {
+    if (reason.trim() === '') return { errors: { reason: '理由を入れる' } };
+    return { entry: { status: 'skipped', reason: reason.trim(), at: localTimestamp(now) } };
+  }
+
+  const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+  const isActual = (value) =>
+    isObject(value) &&
+    Object.hasOwn(KINDS, value.kind) &&
+    KINDS[value.kind].fields(value).every((field) => Number.isFinite(value[field.name]));
+
+  const ENTRY_SHAPES = {
+    done: (entry) => isActual(entry.actual) && typeof entry.note === 'string',
+    skipped: (entry) => typeof entry.reason === 'string' && entry.reason.trim() !== '',
+  };
+
+  const isEntry = (value) =>
+    isObject(value) &&
+    typeof value.at === 'string' &&
+    STAMP_PATTERN.test(value.at) &&
+    Object.hasOwn(ENTRY_SHAPES, value.status) &&
+    ENTRY_SHAPES[value.status](value);
+
+  const isDayRecord = (value, date) =>
+    isObject(value) &&
+    value.schema === SCHEMA &&
+    typeof value.planId === 'string' &&
+    value.date === date &&
+    isObject(value.entries) &&
+    Object.values(value.entries).every(isEntry);
+
+  function fitsPlan(plan, entries) {
+    const targets = new Map(itemsOf(plan).map((item) => [item.id, item.target]));
+    return Object.entries(entries).every(([itemId, entry]) =>
+      targets.has(itemId) && (entry.status !== 'done' || entry.actual.kind === targets.get(itemId).kind));
+  }
+
+  function parseDayRecord(raw, plan, date) {
+    try {
+      const value = JSON.parse(raw);
+      if (!isDayRecord(value, date)) return null;
+      return value.planId !== plan.id || fitsPlan(plan, value.entries) ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function readDay(storage, plan, date) {
+    let raw;
+    try {
+      raw = storage.getItem(keyOf(date));
+    } catch {
+      return { problem: 'no-storage', raw: null, record: null };
+    }
+    if (raw === null) return { problem: null, raw, record: null };
+    const record = parseDayRecord(raw, plan, date);
+    return { problem: record ? null : 'unreadable', raw, record };
+  }
+
+  function openDay(storage, plan, date) {
+    const { problem, record } = readDay(storage, plan, date);
+    if (problem === 'unreadable') return { problem, entries: null };
+    if (record && record.planId !== plan.id) return { problem: 'other-plan', entries: null };
+    return { problem, entries: record ? record.entries : {} };
+  }
+
+  function replaceEntries(storage, plan, date, change) {
+    const day = openDay(storage, plan, date);
+    if (day.problem) return { problem: day.problem, entries: day.entries };
+    const record = { schema: SCHEMA, planId: plan.id, date, entries: change(day.entries) };
+    const raw = JSON.stringify(record, null, 2);
+    try {
+      storage.setItem(keyOf(date), raw);
+    } catch {
+      return { problem: 'no-storage', entries: day.entries };
+    }
+    const saved = readDay(storage, plan, date);
+    if (saved.raw !== raw) return { problem: 'no-storage', entries: day.entries };
+    return { problem: null, entries: saved.record.entries };
+  }
+
+  const record = (storage, plan, date, itemId, entry) =>
+    replaceEntries(storage, plan, date, (entries) => ({ ...entries, [itemId]: entry }));
+
+  const undo = (storage, plan, date, itemId) =>
+    replaceEntries(storage, plan, date, ({ [itemId]: removed, ...rest }) => rest);
+
+  function canSave(storage) {
+    try {
+      storage.setItem(PROBE_KEY, '1');
+      const kept = storage.getItem(PROBE_KEY) === '1';
+      storage.removeItem(PROBE_KEY);
+      return kept;
+    } catch {
+      return false;
+    }
+  }
+
+  function savedDates(storage) {
+    try {
+      return Array.from({ length: storage.length }, (_, index) => storage.key(index))
+        .filter((key) => key.startsWith(KEY_PREFIX))
+        .map((key) => key.slice(KEY_PREFIX.length))
+        .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))
+        .sort()
+        .reverse();
+    } catch {
+      return [];
+    }
+  }
+
+  const nextPending = (plan, entries) => itemsOf(plan).find((item) => !entries[item.id]) ?? null;
+
+  function progress(plan, entries) {
+    const count = { total: 0, done: 0, skipped: 0, pending: 0 };
+    for (const item of itemsOf(plan)) {
+      count.total += 1;
+      count[entries[item.id]?.status ?? 'pending'] += 1;
+    }
+    return count;
+  }
+
+  return {
+    samplePlan,
+    keyOf,
+    localDate,
+    itemsOf,
+    fieldsOf,
+    defaultActual,
+    targetText,
+    actualText,
+    detailLabel,
+    stepValue,
+    asInstructed,
+    performed,
+    skipped,
+    readDay,
+    openDay,
+    record,
+    undo,
+    canSave,
+    savedDates,
+    nextPending,
+    progress,
+  };
+})();
+</script>
+
+<script id="ui">
+(() => {
+  'use strict';
+
+  const REPEAT_TAP_MS = 600;
+  const SKIP_REASONS = ['時間がなかった', '痛みがあった', '体調が悪かった', '場所や器具がなかった'];
+  const STATUS = {
+    pending: { mark: '', label: '未記録' },
+    done: { mark: '✓', label: 'やった' },
+    skipped: { mark: '−', label: 'やらなかった' },
+    unknown: { mark: '?', label: '記録を読めない' },
+  };
+  const PROBLEMS = {
+    'no-storage': {
+      title: 'この開き方では保存できない。',
+      body: '記録は残らない。ブラウザの通常のタブで開き直す。直らないときは、ファイルを渡した人に伝える。',
+    },
+    unreadable: {
+      title: 'この日の保存値を読めない。',
+      body: '保存値を守るため、上書きしていない。この日の記録は追加できない。',
+    },
+    'other-plan': {
+      title: 'この日には別の計画の記録がある。',
+      body: '保存値を守るため、上書きしていない。この計画の記録は追加できない。',
+    },
+  };
+
+  const plan = Core.samplePlan;
+  const items = Core.itemsOf(plan);
+  const app = document.getElementById('app');
+  const receipt = document.getElementById('receipt');
+  const storage = findStorage();
+  const saveWorks = Core.canSave(storage);
+  const view = { date: Core.localDate(new Date()), openId: null, form: null };
+  let lastSaveAt = -Infinity;
+
+  function findStorage() {
+    try {
+      if (window.localStorage) return window.localStorage;
+    } catch {}
+    const refuse = () => {
+      throw new Error('localStorage is unavailable');
+    };
+    return { length: 0, key: refuse, getItem: refuse, setItem: refuse, removeItem: refuse };
+  }
+
+  function h(tag, props, ...children) {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(props ?? {})) {
+      if (value === null) continue;
+      if (typeof value === 'function') node.addEventListener(name, value);
+      else node.setAttribute(name, value);
+    }
+    node.append(...children.flat(Infinity).filter((child) => child !== null));
+    return node;
+  }
+
+  const button = (label, click, style = 'btn') => h('button', { type: 'button', class: style, click }, label);
+
+  function dateText(date) {
+    const [year, month, day] = date.split('-').map(Number);
+    const weekday = '日月火水木金土'[new Date(year, month - 1, day).getDay()];
+    return `${month}月${day}日（${weekday}）`;
+  }
+
+  const timeText = (entry) => entry.at.slice(11, 16);
+
+  function entryText(item, entry) {
+    if (entry.status === 'skipped') return `やらなかった（${entry.reason}）`;
+    return ['やった', Core.actualText(item, entry.actual)].filter(Boolean).join(' ');
+  }
+
+  const notice = (problem) =>
+    h('div', { class: 'notice', role: 'alert' },
+      h('p', null, h('strong', null, PROBLEMS[problem].title)),
+      h('p', null, PROBLEMS[problem].body));
+
+  function showReceipt(title, body, action = null) {
+    receipt.replaceChildren(h('p', null, h('strong', null, title), body), ...(action ? [action] : []));
+  }
+
+  function openItem(itemId, form = null) {
+    view.openId = itemId;
+    view.form = form;
+    receipt.replaceChildren();
+    renderAtTop();
+  }
+
+  function isRepeatTap() {
+    return performance.now() - lastSaveAt < REPEAT_TAP_MS;
+  }
+
+  function save(item, entry) {
+    if (isRepeatTap()) return;
+    const result = Core.record(storage, plan, view.date, item.id, entry);
+    if (result.problem) {
+      showReceipt('保存していない。', PROBLEMS[result.problem].title);
+      return;
+    }
+    lastSaveAt = performance.now();
+    const saved = result.entries[item.id];
+    view.openId = null;
+    view.form = null;
+    showReceipt(
+      `保存した ${timeText(saved)}`,
+      `${item.title}：${entryText(item, saved)}${saved.note ? `／${saved.note}` : ''}`,
+      button('未記録に戻す', () => undo(item)));
+    renderAtTop();
+  }
+
+  function undo(item) {
+    if (isRepeatTap()) return;
+    const result = Core.undo(storage, plan, view.date, item.id);
+    if (result.problem) {
+      showReceipt('保存していない。', PROBLEMS[result.problem].title);
+      return;
+    }
+    lastSaveAt = performance.now();
+    view.openId = item.id;
+    view.form = null;
+    showReceipt('未記録に戻した', item.title);
+    renderAtTop();
+  }
+
+  function submitInto(inputs, build, item) {
+    return (event) => {
+      event.preventDefault();
+      const { entry, errors } = build();
+      if (entry) {
+        save(item, entry);
+        return;
+      }
+      for (const [name, { input, error }] of Object.entries(inputs)) {
+        input.setAttribute('aria-invalid', String(name in errors));
+        error.textContent = errors[name] ?? '';
+      }
+      inputs[Object.keys(errors)[0]].input.focus();
+    };
+  }
+
+  function labelledInput(name, label, hint, value, attributes, before = null, after = null) {
+    const id = `field-${name}`;
+    const input = h('input', {
+      id, type: 'text', autocomplete: 'off', value, 'aria-describedby': `${id}-error`, ...attributes,
+    });
+    const error = h('p', { id: `${id}-error`, class: 'error', role: 'alert' });
+    const node = h('div', { class: 'field' },
+      h('label', { for: id }, label, hint ? h('small', null, hint) : null),
+      h('div', { class: 'row' }, before, input, after),
+      error);
+    return { node, input, error };
+  }
+
+  function numberInput(item, field, value) {
+    const stepper = (sign, name, direction) =>
+      h('button', {
+        type: 'button', class: 'btn step', 'aria-label': `${field.label}を${field.step}${field.unit}${name}`,
+        click: () => { control.input.value = Core.stepValue(field, control.input.value, direction); },
+      }, sign);
+    const hasTarget = field.step !== null;
+    const control = labelledInput(
+      field.name,
+      `${field.label}（${field.unit}）`,
+      hasTarget ? `指示 ${item.target[field.name]}${field.unit}` : null,
+      value,
+      { inputmode: field.integer ? 'numeric' : 'decimal' },
+      hasTarget ? stepper('−', '減らす', -1) : null,
+      hasTarget ? stepper('+', '増やす', 1) : null);
+    return control;
+  }
+
+  const textsOf = (inputs) =>
+    Object.fromEntries(Object.entries(inputs).map(([name, { input }]) => [name, input.value]));
+
+  function detailForm(item, entry) {
+    const actual = entry?.status === 'done' ? entry.actual : Core.defaultActual(item);
+    const texts = Object.fromEntries(
+      Core.fieldsOf(item).map(({ name }) => [name, actual ? String(actual[name]) : '']));
+    return { mode: 'detail', texts, note: entry?.status === 'done' ? entry.note : '' };
+  }
+
+  const skipForm = (entry) => ({ mode: 'skip', reason: entry?.status === 'skipped' ? entry.reason : '' });
+
+  const cancelButton = (item) => button('入力をやめる', () => openItem(item.id));
+
+  const FORMS = {
+    detail(item, { texts, note }) {
+      const inputs = Object.fromEntries(
+        Core.fieldsOf(item).map((field) => [field.name, numberInput(item, field, texts[field.name])]));
+      const noteInput = labelledInput('note', 'メモ', '書かなくてもよい', note, { enterkeyhint: 'done' });
+      const build = () => Core.performed(item, textsOf(inputs), noteInput.input.value, new Date());
+      return h('form', { novalidate: '', submit: submitInto(inputs, build, item) },
+        Object.values(inputs).map(({ node }) => node),
+        noteInput.node,
+        h('div', { class: 'actions' },
+          h('button', { type: 'submit', class: 'btn main' }, 'この内容で記録'),
+          cancelButton(item)));
+    },
+    skip(item, { reason }) {
+      const inputs = { reason: labelledInput('reason', 'やらなかった理由', null, reason, { enterkeyhint: 'done' }) };
+      const build = () => Core.skipped(inputs.reason.input.value, new Date());
+      return h('form', { novalidate: '', submit: submitInto(inputs, build, item) },
+        h('div', { class: 'actions pair', role: 'group', 'aria-label': '理由の候補' },
+          SKIP_REASONS.map((text) => button(text, () => { inputs.reason.input.value = text; }))),
+        inputs.reason.node,
+        h('div', { class: 'actions' },
+          h('button', { type: 'submit', class: 'btn main' }, 'やらなかったと記録'),
+          cancelButton(item)));
+    },
+  };
+
+  function measureActions(item) {
+    const inputs = Object.fromEntries(
+      Core.fieldsOf(item).map((field) => [field.name, numberInput(item, field, '')]));
+    const build = () => Core.performed(item, textsOf(inputs), '', new Date());
+    return h('form', { novalidate: '', submit: submitInto(inputs, build, item) },
+      Object.values(inputs).map(({ node }) => node),
+      h('div', { class: 'actions' },
+        h('button', { type: 'submit', class: 'btn main' }, 'この値を記録'),
+        h('div', { class: 'pair' },
+          button(Core.detailLabel(item), () =>
+            openItem(item.id, { mode: 'detail', texts: textsOf(inputs), note: '' })),
+          button('やらなかった', () => openItem(item.id, skipForm())))));
+  }
+
+  function pendingActions(item) {
+    if (Core.defaultActual(item) === null) return measureActions(item);
+    return h('div', { class: 'actions' },
+      button('指示どおりやった', () => save(item, Core.asInstructed(item, new Date())), 'btn main'),
+      h('div', { class: 'pair' },
+        button(Core.detailLabel(item), () => openItem(item.id, detailForm(item))),
+        button('やらなかった', () => openItem(item.id, skipForm()))));
+  }
+
+  function recordedActions(item, entry) {
+    const wasDone = entry.status === 'done';
+    return h('div', null,
+      h('div', { class: 'recorded' },
+        h('p', null, h('strong', null, entryText(item, entry))),
+        entry.note ? h('p', null, `メモ：${entry.note}`) : null,
+        h('p', null, `${timeText(entry)} に記録`)),
+      h('div', { class: 'actions' },
+        button(wasDone ? 'やった内容を直す' : '「やった」に直す', () => openItem(item.id, detailForm(item, entry))),
+        button(wasDone ? '「やらなかった」に直す' : '理由を直す', () => openItem(item.id, skipForm(entry))),
+        button('未記録に戻す', () => undo(item))));
+  }
+
+  function cardBody(item, entries) {
+    if (entries === null) return null;
+    if (view.form) return FORMS[view.form.mode](item, view.form);
+    const entry = entries[item.id];
+    return entry ? recordedActions(item, entry) : pendingActions(item);
+  }
+
+  function itemCard(item, entries, isNext) {
+    const block = plan.blocks.find((candidate) => candidate.items.includes(item));
+    const amounts = view.form || Core.defaultActual(item) === null ? [] : Core.fieldsOf(item);
+    return h('section', { class: 'card', 'aria-labelledby': 'card-title' },
+      h('p', { class: 'where' },
+        `${isNext ? '次の指示' : '選んだ指示'}・${block.label}・${items.indexOf(item) + 1}/${items.length}`),
+      h('h2', { id: 'card-title', tabindex: '-1' }, item.title),
+      amounts.length > 0
+        ? h('p', { class: 'amount' },
+          amounts.map(({ name, unit }) => h('span', null, h('b', null, String(item.target[name])), unit)))
+        : null,
+      view.form ? null : h('p', { class: 'how' }, item.instruction),
+      cardBody(item, entries),
+      isNext || view.form
+        ? null
+        : h('div', { class: 'actions' }, button('この項目を閉じる', () => openItem(null))));
+  }
+
+  function finishedCard({ done, skipped }) {
+    return h('section', { class: 'card', 'aria-labelledby': 'card-title' },
+      h('h2', { id: 'card-title', tabindex: '-1' }, '今日の指示はすべて記録した'),
+      h('p', { class: 'how' }, `やった ${done}件、やらなかった ${skipped}件。`),
+      h('div', { class: 'actions' }, h('a', { class: 'btn main', href: '#record' }, '保存した記録を見る')));
+  }
+
+  const statusOf = (item, entries) =>
+    entries === null ? 'unknown' : entries[item.id]?.status ?? 'pending';
+
+  function dayRow(item, entries, shownId) {
+    const status = statusOf(item, entries);
+    const entry = entries?.[item.id];
+    const detail = entry
+      ? entryText(item, entry)
+      : [STATUS[status].label, Core.targetText(item)].filter(Boolean).join('・');
+    return h('li', null,
+      h('button', {
+        type: 'button', class: 'item', 'aria-current': item.id === shownId ? 'true' : null,
+        click: () => openItem(item.id),
+      },
+      h('span', { class: `mark ${status}`, 'aria-hidden': 'true' }, STATUS[status].mark),
+      h('span', null, h('strong', null, item.title), h('small', null, detail))));
+  }
+
+  function renderDay() {
+    const { problem, entries } = Core.openDay(storage, plan, view.date);
+    const shownProblem = problem ?? (saveWorks ? null : 'no-storage');
+    const next = entries && Core.nextPending(plan, entries);
+    const shown = items.find(({ id }) => id === view.openId) ?? next;
+    const count = entries && Core.progress(plan, entries);
+    app.replaceChildren(...[
+      h('header', { class: 'top' },
+        h('div', null,
+          h('h1', null, dateText(view.date)),
+          h('p', null, plan.title)),
+        h('a', { class: 'link', href: '#record' }, '記録を見る')),
+      h('div', { class: 'meter' },
+        plan.blocks.map((block) =>
+          h('div', { style: `flex: ${block.items.length}`, 'aria-hidden': 'true' },
+            block.items.map((item) => h('i', { class: statusOf(item, entries) })))),
+        count ? h('p', null, `${count.total}件中 ${count.total - count.pending}件を記録`) : null),
+      shownProblem ? notice(shownProblem) : null,
+      shown ? itemCard(shown, entries, shown === next) : null,
+      count && !shown ? finishedCard(count) : null,
+      h('section', { class: 'day' },
+        h('h2', null, '今日の全体'),
+        plan.blocks.map((block) => [
+          h('h3', null, block.label),
+          h('ul', { class: 'list' }, block.items.map((item) => dayRow(item, entries, shown?.id))),
+        ])),
+    ].filter(Boolean));
+  }
+
+  function factRow(title, rows) {
+    return h('li', null,
+      h('strong', null, title),
+      h('dl', null, rows
+        .filter(([, value]) => value)
+        .map(([term, value]) => [h('dt', null, term), h('dd', null, value)])));
+  }
+
+  function planFacts(record) {
+    return items.map((item) => {
+      const entry = record.entries[item.id];
+      return factRow(item.title, [
+        ['指示', Core.targetText(item)],
+        ['記録', entry ? entryText(item, entry) : STATUS.pending.label],
+        ['メモ', entry?.note],
+        ['時刻', entry && timeText(entry)],
+      ]);
+    });
+  }
+
+  const otherPlanFacts = (record) =>
+    Object.entries(record.entries).map(([itemId, entry]) =>
+      factRow(itemId, [['記録', STATUS[entry.status].label], ['時刻', timeText(entry)]]));
+
+  async function copyText(text, source) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const selection = window.getSelection();
+      selection.selectAllChildren(source);
+      return document.execCommand('copy');
+    }
+  }
+
+  function rawSection(date, raw) {
+    const source = h('pre', { tabindex: '0', 'aria-label': '保存値のJSON' }, raw);
+    return h('section', { class: 'day' },
+      h('h2', null, '保存値そのもの（JSON）'),
+      h('p', { class: 'lead' }, `保存キー：${Core.keyOf(date)}`),
+      source,
+      button('JSONをコピー', async () => {
+        const copied = await copyText(raw, source);
+        showReceipt(
+          copied ? 'コピーした' : 'コピーできなかった',
+          copied ? '保存値のJSON全文' : 'JSONを長押しして選び、コピーする。');
+      }));
+  }
+
+  function savedDayRow(date) {
+    const { problem, record } = Core.readDay(storage, plan, date);
+    return h('li', null,
+      h('a', { class: 'item', href: `#record/${date}` },
+        h('span', null,
+          h('strong', null, `${date.slice(0, 4)}年${dateText(date)}`),
+          h('small', null, problem ? PROBLEMS[problem].title : `${Object.keys(record.entries).length}件を記録`))));
+  }
+
+  function renderRecord(date) {
+    const { problem, raw, record } = Core.readDay(storage, plan, date);
+    const otherDates = Core.savedDates(storage).filter((saved) => saved !== date);
+    app.replaceChildren(...[
+      h('a', { class: 'link', href: '#' }, '← 今日の指示へ戻る'),
+      h('header', null,
+        h('h1', { id: 'card-title', tabindex: '-1' }, `${dateText(date)}の記録`),
+        h('p', { class: 'lead' }, 'この端末の保存値を読み直して表示している。')),
+      problem ? notice(problem) : null,
+      !problem && raw === null ? h('p', { class: 'card' }, 'この日の保存値はまだない。') : null,
+      record
+        ? h('ul', { class: 'list facts' }, record.planId === plan.id ? planFacts(record) : otherPlanFacts(record))
+        : null,
+      raw === null ? null : rawSection(date, raw),
+      h('section', { class: 'day' },
+        h('h2', null, 'ほかの日の記録'),
+        otherDates.length > 0
+          ? h('ul', { class: 'list' }, otherDates.map(savedDayRow))
+          : h('p', { class: 'lead' }, 'ほかの日の保存値はない。')),
+    ].filter(Boolean));
+  }
+
+  function render() {
+    const route = location.hash.match(/^#record(?:\/(\d{4}-\d{2}-\d{2}))?$/);
+    if (route) renderRecord(route[1] ?? view.date);
+    else renderDay();
+  }
+
+  function renderAtTop() {
+    render();
+    window.scrollTo(0, 0);
+    document.getElementById('card-title')?.focus({ preventScroll: true });
+  }
+
+  function followDate() {
+    const today = Core.localDate(new Date());
+    if (document.visibilityState !== 'visible' || today === view.date) return;
+    view.date = today;
+    openItem(null);
+  }
+
+  window.addEventListener('hashchange', () => openItem(null));
+  document.addEventListener('visibilitychange', followDate);
+  window.addEventListener('pageshow', followDate);
+  render();
+})();
+</script>
+</body>
+</html>
